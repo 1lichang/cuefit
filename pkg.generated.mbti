@@ -1,0 +1,43 @@
+// Generated file, DON'T EDIT IT
+package "local/cuefit"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn align_two(Array[Cue], Int32, Int32, Int32, Int32, trim_overlap? : Bool) -> Result[Edit, String]
+
+pub fn encode_srt(Array[Cue]) -> String
+
+pub fn format_time(Int32) -> String
+
+pub fn parse_srt(String) -> Result[Array[Cue], String]
+
+pub fn parse_time(String) -> Int32?
+
+pub fn shift(Array[Cue], Int32, trim_overlap? : Bool) -> Result[Edit, String]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @json.ToJson)
+pub(all) struct Cue {
+  id : String
+  start_ms : Int32
+  end_ms : Int32
+  text : String
+}
+
+#derive(@json.ToJson)
+pub(all) struct Edit {
+  cues : Array[Cue]
+  overlaps : Int32
+  trimmed : Int32
+  clipped : Int32
+  short_count : Int32
+}
+
+// Type aliases
+
+// Traits
