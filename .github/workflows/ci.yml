@@ -1,0 +1,36 @@
+name: CueFit
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install MoonBit stable
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh -o "$RUNNER_TEMP/moon-install.sh"
+          bash "$RUNNER_TEMP/moon-install.sh"
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Check public API and run tests
+        run: |
+          moon version --all
+          moon check
+          moon info
+          git diff --exit-code -- '*.mbti'
+          moon test --target wasm-gc
+          moon test --target js
+          moon run cmd/demo
+      - name: Build and test the offline application
+        run: |
+          moon build --target js --release
+          node scripts/smoke.mjs
+          node scripts/build.mjs
+          moon package --list
+
