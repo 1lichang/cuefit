@@ -1,0 +1,12 @@
+# Browser-only local test material may be generated in dist. Never distribute recordings.
+dist/
+work/
+*.wav
+*.mp3
+*.dat
+*.log
+.git/
+.github/
+_build/
+node_modules/
+

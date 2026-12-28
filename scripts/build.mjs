@@ -9,6 +9,8 @@ const demo = {
   note:'示例字幕比测试音早 720 ms。点击自动校时，试听前后差别。'
 };
 const parts = {
+  LICENSES:['LICENSE','third_party/moonbit-core/LICENSE','third_party/moonbit-core/NOTICE']
+    .map(path => path+'\n'+text(path)).join('\n\n').replaceAll('&','&amp;').replaceAll('<','&lt;'),
   CSS:text('web/style.css'),
   ENGINE:Buffer.from(engine).toString('base64'),
   AUDIO:text('web/audio.mjs'),

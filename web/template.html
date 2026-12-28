@@ -36,6 +36,7 @@
         <input id="audio" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac" hidden>
         <button class="pick sound" id="audioButton"><i><svg><use href="#logo"/></svg></i><span><small>导入音频 · 可选</small><b id="audioName">选择文件</b></span><svg><use href="#replace"/></svg></button>
       </div>
+      <div id="fileNotice" role="alert" hidden><span id="fileProblem"></span><button class="link" id="keep">保留当前内容</button></div>
       <div class="timeline">
         <div class="bar"><strong>时间轴</strong><div class="spacer"></div><span class="legend">原始</span><span class="legend adjusted">校正后</span></div>
         <div class="track"><canvas id="plot" aria-label="音频波形和两行字幕区间"></canvas><input type="range" id="seek" value="0" min="0" max="1" step="0.001" aria-label="跳转播放位置"><div id="cursor"></div></div>
@@ -44,11 +45,12 @@
           <button id="play" aria-label="播放"><svg viewBox="0 0 24 24"><path id="playIcon" d="M7 4v16l13-8z"/></svg></button>
           <span id="current">00:00.000</span><span id="duration">/ 00:00.000</span>
           <div class="spacer"></div>
-          <button id="compare" aria-pressed="false">试看原始字幕</button>
+          <button id="compare" aria-pressed="false">对比原字幕</button>
         </div>
         <audio id="player" preload="metadata"></audio>
       </div>
       <details id="paste"><summary>粘贴或修改 SRT 文本</summary>
+        <small>编辑原文后会重置校时参数。首次粘贴自己的字幕时将移除示例音频。</small>
         <textarea id="raw" aria-label="SRT 字幕原文" spellcheck="false" placeholder="请粘贴完整 SRT 内容，字幕块间留空行"></textarea>
       </details>
     </section>
@@ -67,9 +69,10 @@
       </div>
       <div id="anchors" hidden>
         <small>字幕越播越偏时，输入同两句的原始时间与实际出声时间，单位为秒。</small>
-        <div class="pair"><span>原字幕</span><span></span><span>实际出声</span></div>
+        <div class="pair"><span>原字幕（秒）</span><span></span><span>实际出声（秒）</span></div>
         <div class="pair"><input id="x1" aria-label="第一句原始秒数" type="number" step="0.001"><span>→</span><input id="y1" aria-label="第一句实际秒数" type="number" step="0.001"></div>
         <div class="pair"><input id="x2" aria-label="第二句原始秒数" type="number" step="0.001"><span>→</span><input id="y2" aria-label="第二句实际秒数" type="number" step="0.001"></div>
+        <div class="capture"><button id="take1">用当前播放时间填第一点</button><button id="take2">填第二点</button></div>
       </div>
       <label class="trim"><input type="checkbox" id="trim">裁短重叠字幕的前一句</label>
       <div id="error" role="alert"></div>
@@ -85,10 +88,12 @@
       <div id="paging" class="bar" hidden><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div>
     </section>
   </div>
-  <footer>由 MoonBit 驱动 <span>·</span> 自动校时适合有明显停顿的对白，背景音乐或剪辑变化可能影响结果。<br>字幕使用 UTF-8 编码。音频推荐 WAV 或 MP3，最长 30 分钟，最大 80 MiB。</footer>
+  <footer>由 MoonBit 驱动 <span>·</span> 自动校时适合有明显停顿的对白，背景音乐或剪辑变化可能影响结果。<br>字幕使用 UTF-8 编码。音频推荐 WAV 或 MP3，最长 30 分钟，最大 80 MiB。
+    <details><summary>版本与开源许可 · CueFit 0.2.0</summary><pre>@@LICENSES@@</pre></details>
+  </footer>
 </main>
 <script type="module">
-import {edit, estimate} from 'data:text/javascript;base64,@@ENGINE@@';
+import {edit, estimate, wav} from 'data:text/javascript;base64,@@ENGINE@@';
 const example = @@DEMO@@;
 @@AUDIO@@
 @@APP@@

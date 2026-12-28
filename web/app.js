@@ -5,7 +5,8 @@ const limit = 1800, pageSize = 80;
 let original = [], edited = [], out = '', parseError = '', audioUrl = '';
 let audioData, seconds = 0, sample = true, anchored = false, compare = false;
 let subEpoch = 0, audioEpoch = 0, subBusy = false, soundBusy = false, page = 0;
-let timer = 0, raf = 0, activeIndex = -1;
+let timer = 0, raf = 0, activeKey = '';
+const ends = new WeakMap();
 const signed = n => (n > 0 ? '+' : '') + n + ' ms';
 function time(ms) {
   const pad = n => String(n).padStart(2,'0');
@@ -25,11 +26,13 @@ function hint() {
   report('将根据原字幕与声音的停顿推算偏移。建议导出前试听开头和结尾。');
 }
 function buttons() {
-  $('auto').disabled = !original.length || !audioData || subBusy || soundBusy;
-  $('save').disabled = !out || subBusy || soundBusy;
+  const busy = subBusy || soundBusy || !$('fileNotice').hidden;
+  $('auto').disabled = !original.length || !audioData || busy;
+  $('save').disabled = !out || busy;
   $('play').disabled = $('seek').disabled = !audioData;
   $('compare').disabled = !audioData || !edited.length;
   $('jump').hidden = !audioData;
+  $('take1').disabled = $('take2').disabled = !audioData;
   $('badge').textContent = sample ? '示例素材' : '本地文件';
 }
 function setMode(two) {
@@ -52,10 +55,12 @@ function reset() {
 }
 function parse() {
   clearTimeout(timer);
+  timer = 0;
   const input = raw.value;
   const data = input.length > 2000000 ? {error:'字幕文字超过 200 万字符，请分段处理'} :
     JSON.parse(edit(input,false,0,0,0,0,false));
   original = data.result?.cues || [];
+  indexEnds(original);
   parseError = data.error || '';
   subBusy = false;
   page = 0;
@@ -63,6 +68,12 @@ function parse() {
   hint();
   update();
 }
+function notice(message = '') {
+  $('fileNotice').hidden = !message;
+  $('fileProblem').textContent = message;
+  buttons();
+}
+$('keep').onclick = () => notice();
 function parameters() {
   if (!anchored) {
     const n = delta.valueAsNumber;
@@ -91,6 +102,7 @@ function update() {
       if (result.error) throw Error(result.error);
       const r = result.result;
       edited = r.cues;
+      indexEnds(edited);
       out = result.srt;
       const issues = [];
       if (r.overlaps) issues.push('相邻重叠 ' + r.overlaps + ' 处');
@@ -120,7 +132,16 @@ $('auto').onclick = () => {
   report('已预览 ' + signed(a.delta_ms) + ' · 相关系数 ' + a.score.toFixed(2) +
     '。请试听后导出。','ok');
 };
-function manual() { hint(); update(); }
+function manual() {
+  if (sample && !anchored && Number(delta.value)) report('已手动调整。可播放对比或重新自动校时。');
+  else if (anchored) report('按两个同步点预览。自动校时会切回整体偏移。');
+  else hint();
+  update();
+}
+for (const i of [1,2]) $('take'+i).onclick = () => {
+  $('y'+i).value = player.currentTime.toFixed(3);
+  manual();
+};
 $('flat').onclick = () => { setMode(false); manual(); };
 $('two').onclick = () => { setMode(true); manual(); };
 $('reset').onclick = () => { reset(); manual(); };
@@ -147,6 +168,7 @@ function exitExample() {
   soundBusy = false;
   clearSound();
   raw.value = '';
+  $('paste').open = false;
   $('subName').textContent = '选择字幕文件';
   parse();
 }
@@ -173,7 +195,8 @@ function metadata(file) {
 }
 async function loadSound(file,name) {
   const epoch = ++audioEpoch;
-  clearSound();
+  const replacing = !!audioData;
+  player.pause();
   soundBusy = true;
   update();
   hint();
@@ -181,31 +204,44 @@ async function loadSound(file,name) {
     if (file.size > 80*1024*1024) throw Error('音频超过 80 MiB，请压缩或分段处理');
     await metadata(file);
     if (epoch !== audioEpoch) return;
-    const decoder = new OfflineAudioContext(1,1,16000);
-    const buf = await decoder.decodeAudioData(await file.arrayBuffer());
+    const bytes = await file.arrayBuffer();
     if (epoch !== audioEpoch) return;
-    if (buf.duration > limit || buf.duration < 3) throw Error('解码后的音频需在 3 秒到 30 分钟之间');
-    const channels = Array.from({length:buf.numberOfChannels},(_,i) => buf.getChannelData(i));
-    audioData = energy(channels,buf.sampleRate);
-    seconds = buf.duration;
+    const pcm = JSON.parse(wav(new Uint8Array(bytes)));
+    let next, duration;
+    if (pcm.db) {
+      duration = pcm.samples/pcm.sample_rate;
+      next = {levels:Int8Array.from(pcm.db),encoded:pcm.db.map(v => String.fromCharCode(v+133)).join('')};
+    } else {
+      const decoder = new OfflineAudioContext(1,1,16000);
+      const buf = await decoder.decodeAudioData(bytes);
+      if (epoch !== audioEpoch) return;
+      duration = buf.duration;
+      if (duration > limit || duration < 3) throw Error('解码后的音频需在 3 秒到 30 分钟之间');
+      next = energy(Array.from({length:buf.numberOfChannels},(_,i) => buf.getChannelData(i)),buf.sampleRate);
+    }
+    if (epoch !== audioEpoch) return;
+    if (duration > limit || duration < 3) throw Error('解码后的音频需在 3 秒到 30 分钟之间');
+    clearSound();
+    if (replacing) reset();
+    audioData = next;
+    seconds = duration;
     player.src = audioUrl = URL.createObjectURL(file);
     $('audioName').textContent = name;
     soundBusy = false;
     hint();
+    if (replacing && !sample) report('已更换音频并重置校时参数，请重新校时。');
   } catch (e) {
     if (epoch !== audioEpoch) return;
     soundBusy = false;
-    report(e.name === 'Error' ? e.message : '音频解码失败，请尝试 WAV 或 MP3。','warn');
+    hint();
+    notice(e.name === 'Error' ? e.message : '音频解码失败，请尝试 WAV 或 MP3。');
   }
   update();
 }
 async function loadSub(file) {
   const epoch = ++subEpoch;
-  clearTimeout(timer);
-  raw.value = '';
-  original = [];
-  parseError = '';
-  $('subName').textContent = '读取中…';
+  if (subBusy && timer) parse();
+  player.pause();
   subBusy = true;
   update();
   hint();
@@ -213,15 +249,17 @@ async function loadSub(file) {
     if (file.size > 4*1024*1024) throw Error('字幕不能超过 4 MiB');
     const src = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
     if (epoch !== subEpoch) return;
+    if (src.length > 2000000) throw Error('字幕超过 200 万字符，请分段处理。');
+    const check = JSON.parse(edit(src,false,0,0,0,0,false));
+    if (check.error) throw Error(check.error);
     raw.value = src;
     $('subName').textContent = file.name;
     parse();
   } catch (e) {
     if (epoch !== subEpoch) return;
-    $('subName').textContent = '重新选择文件';
     subBusy = false;
-    parseError = e.name === 'Error' ? e.message : '读取失败，请使用 UTF-8 编码的 SRT 字幕';
     hint();
+    notice(e.name === 'Error' ? e.message : '读取失败，请使用 UTF-8 编码的 SRT 字幕。');
     update();
   }
 }
@@ -229,6 +267,9 @@ for (const [id, buttonId] of [['srt','subButton'],['audio','audioButton']]) {
   const input = $(id), button = $(buttonId);
   const open = file => {
     if (!file) return;
+    if (id === 'srt' && !/\.(srt|txt)$/i.test(file.name)) return notice('字幕入口只接受 .srt 或 .txt。音频请放到右侧。');
+    if (id === 'audio' && /\.(srt|vtt|txt|ass)$/i.test(file.name)) return notice('这里需要音频，SRT 请放到左侧字幕入口。');
+    notice();
     exitExample();
     if (id === 'srt') loadSub(file);
     else loadSound(file,file.name);
@@ -241,6 +282,12 @@ for (const [id, buttonId] of [['srt','subButton'],['audio','audioButton']]) {
 }
 raw.oninput = () => {
   ++subEpoch;
+  if (sample) {
+    ++audioEpoch;
+    soundBusy = false;
+    clearSound();
+  }
+  notice();
   sample = false;
   $('subName').textContent = '手动编辑.srt';
   subBusy = true;

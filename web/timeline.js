@@ -56,6 +56,11 @@ function showPlayback() {
   }
   if (!player.paused) raf = requestAnimationFrame(loop);
 }
+// A long line can still be active after a shorter nested line ends.
+function indexEnds(list) {
+  let end = 0;
+  ends.set(list,list.map(c => end = Math.max(end,c.end_ms)));
+}
 function tick() {
   const t = seconds ? player.currentTime || 0 : 0;
   const ms = Math.round(t*1000);
@@ -69,19 +74,24 @@ function tick() {
     if (cues[mid].start_ms <= ms) lo=mid+1;
     else hi=mid;
   }
-  const index = lo && ms < cues[lo-1].end_ms ? lo-1 : -1;
-  const text = !seconds ? '可单独校正 SRT 时间轴' : index >= 0 ? cues[index].text :
+  const live = [], maxEnd = ends.get(cues);
+  for (let i=lo-1;i>=0 && maxEnd[i]>ms;i--) {
+    if (cues[i].end_ms>ms) live.push(i);
+  }
+  live.reverse();
+  const text = !seconds ? '可单独校正 SRT 时间轴' : live.length ? live.map(i=>cues[i].text).join('\n') :
     player.paused && !t ? '播放试听' : ' ';
   if ($('spoken').textContent !== text) $('spoken').textContent = text;
-  if (index !== activeIndex) {
-    $('rows').querySelector('.live')?.classList.remove('live');
-    $('row'+index)?.classList.add('live');
-    activeIndex = index;
+  const key = live.join(',');
+  if (key !== activeKey) {
+    $('rows').querySelectorAll('.live').forEach(row=>row.classList.remove('live'));
+    for (const index of live) $('row'+index)?.classList.add('live');
+    activeKey = key;
   }
 }
 function setCompare(value) {
   compare = value;
-  $('compare').textContent = value ? '切回校正后' : '试看原始字幕';
+  $('compare').textContent = value ? '切回校正后' : '对比原字幕';
   $('compare').setAttribute('aria-pressed',value);
   tick();
 }
@@ -127,7 +137,7 @@ function renderRows() {
     frag.append(row);
   }
   $('rows').replaceChildren(frag);
-  activeIndex = -1;
+  activeKey = '';
 }
 for (const [id,d] of [['prev',-1],['next',1]]) $(id).onclick = () => {
   page += d;
@@ -136,6 +146,9 @@ for (const [id,d] of [['prev',-1],['next',1]]) $(id).onclick = () => {
   tick();
 };
 function demo() {
+  notice();
+  clearSound();
+  $('paste').open = false;
   ++subEpoch;
   sample = true;
   raw.value = example.srt;
@@ -144,7 +157,10 @@ function demo() {
   const bytes = Uint8Array.from(atob(example.bytes),c => c.charCodeAt(0));
   loadSound(new Blob([bytes],{type:'audio/wav'}),example.title+'.wav');
 }
-$('demo').onclick = demo;
+$('demo').onclick = () => {
+  if (!sample && (raw.value || audioData) && !confirm('载入示例会替换当前字幕和音频。已导出的文件不受影响。继续吗？')) return;
+  demo();
+};
 window.addEventListener('resize',draw);
 demo();
 
