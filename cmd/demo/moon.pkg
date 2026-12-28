@@ -1,0 +1,5 @@
+import {
+  "local/cuefit" @fit,
+}
+
+pkgtype(kind: "executable")
