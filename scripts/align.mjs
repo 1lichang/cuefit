@@ -24,4 +24,3 @@ try {
   console.error(e.code === 'EEXIST' ? '输出文件已存在，请选择新文件名。' : e.message);
   process.exitCode = 1;
 }
-

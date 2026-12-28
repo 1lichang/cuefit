@@ -19,4 +19,4 @@
 
 ## 生态定位
 
-已有 [mbt-subtitle](https://mooncakes.io/docs/Mr-Houjie/mbt-subtitle) 提供字幕格式处理与时间轴编辑，[cueweave](https://mooncakes.io/docs/xqnode/cueweave) 关注从逐词时间戳分段。CueFit 的核心输入是已有字幕与音频能量，输出为带可靠性诊断的校正建议。算法独立实现，不依赖这两个库。
+[stlframe](https://mooncakes.io/docs/ZUIyouyu0519/stlframe) 面向广播 STL 的帧级时码处理，[mbt-subtitle](https://mooncakes.io/docs/Mr-Houjie/mbt-subtitle) 提供字幕格式处理与时间轴编辑，[cueweave](https://mooncakes.io/docs/xqnode/cueweave) 关注从逐词时间戳分段。CueFit 的核心输入是已有字幕与音频能量，输出为带可靠性诊断的校正建议。算法独立实现，不依赖这些库。

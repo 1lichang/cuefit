@@ -27,18 +27,27 @@ node scripts/build.mjs
 moon package --list
 ```
 
+命令行直接校正 PCM16 WAV 时，先完成上面的 JS 编译，再运行下面的命令。输出文件必须尚不存在。静音、歧义匹配、自相矛盾的时间轴或无法支持的编码都会终止操作。第四个参数可选，单位为毫秒。
+
+```sh
+node scripts/align.mjs input.srt input.wav corrected.srt 10000
+```
+
 命令行示例应输出 Delay: 720 ms 和三条新字幕。脚本测试覆盖单独编译的 ES 模块、三种采样率、反相立体声、正负延时、静音、边界、Unicode 及两点校正。网页构建仅拼装本地代码与可复现的测试信号。持续集成定义见 [.github/workflows/ci.yml](.github/workflows/ci.yml)。
 
 可选的真实朗读回归使用 [Vosk 的 test.wav](https://github.com/alphacep/vosk-api/blob/master/python/example/test.wav)。自行取得该测试文件后运行 `node scripts/speech.mjs /path/to/test.wav`。脚本用 SHA-256 验证固定样本，测试手工标注的三段时间以及人工施加的两组偏移，在 dist 生成对应字幕供浏览器导入。录音没有收录到此仓库中。手工边界有误差，此小样本不能代表其他录音。
+
+另一个回归使用微软 Azure Samples 的 [katiesteve.wav](https://github.com/Azure-Samples/cognitive-services-speech-sdk/blob/master/sampledata/audiofiles/katiesteve.wav)。运行 `node scripts/dialogue.mjs /path/to/katiesteve.wav`。样本不随包分发。`examples/dialogue-late.srt` 用简短的中文提示标记话轮，按独立划定的对白区间整体延后 860 毫秒。将原 WAV 与该字幕导入网页，预期校正 −860 毫秒。换成脚本在 dist 中生成的前置 1340 毫秒静音的 WAV，预期 +480 毫秒。脚本保留 40 毫秒容差。所有测试录音只在本地使用。
 
 ## 库接口
 
 所有时间为整数毫秒。包的公开接口见 [pkg.generated.mbti](pkg.generated.mbti)，用法见 [cmd/demo/main.mbt](cmd/demo/main.mbt)。
 
 - `parse_srt` 接受带编号或省略编号的 SRT，可用逗号或小数点分隔毫秒，保留多行及标记。不支持 ASS、VTT、定位后缀和乱序时间。省略编号时按位置补号。无法解析会返回行号。
+- `wav_energy` 直接处理小端 RIFF/WAVE 中的 16 位整数 PCM，支持 8 至 96 kHz、单声道或立体声。按各声道功率均值计算，反相信号不会相互抵消。
 - `estimate_delay` 接收有序字幕和每 20 毫秒一帧的 RMS 整数 dBFS，限制在 −100 至 0。核心最多接受 3 小时，搜索半径 0.5 至 60 秒，步长 20 毫秒。调用者应先检查 Result，再检查 reliable。
 - `shift`、`align_two` 和 `encode_srt` 生成新字幕。编码默认使用 LF。网页适配层单独处理 BOM 和换行符。
-- `bridge/` 将核心编译为浏览器可调用的 ES 模块。网页负责音频解码、帧能量测量、界面和本地下载。
+- `bridge/` 将核心编译为浏览器可调用的 ES 模块。标准 PCM16 WAV 直接交给 MoonBit 解析并计算帧能量，其他格式尝试浏览器解码，本地 JS 计算帧能量后交给同一个 MoonBit 校时函数。
 
 ## 算法与适用范围
 
@@ -48,4 +57,4 @@ moon package --list
 
 ## 开发与许可
 
-采用 MIT 许可，见 [LICENSE](LICENSE)。此项目用 Codex 辅助设计、开发、编写测试和文档。示例测试音由仓库内的确定性程序生成。当前为本地开发版，临时命名空间用于测试，尚未发布。
+采用 MIT 许可，见 [LICENSE](LICENSE)。此项目用 Codex 辅助设计、开发、编写测试和文档。示例测试音由仓库内的确定性程序生成。构建结果包含 MoonBit core 的编译代码，随附其 [许可证](third_party/moonbit-core/LICENSE) 及 [声明](third_party/moonbit-core/NOTICE)，网页页脚也可展开查阅。开发中使用了临时命名空间，正式发布前请先核对注册表权限、仓库地址和版本号。

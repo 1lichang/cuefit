@@ -24,4 +24,3 @@ const html = text('web/template.html').replace(/@@(\w+)@@/g,(_,key) => {
 mkdirSync('dist',{recursive:true});
 writeFileSync('dist/CueFit.html',html);
 console.log('Built dist/CueFit.html · '+ Buffer.byteLength(html) +' bytes');
-

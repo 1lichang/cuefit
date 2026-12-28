@@ -22,4 +22,3 @@ export function energy(channels, sampleRate) {
   }
   return { levels, encoded };
 }
-

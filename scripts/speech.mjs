@@ -24,4 +24,3 @@ for (const expected of [0,720,-480]) {
   assert.ok(Math.abs(row.error)<=160);
 }
 assert.equal(new Set(offsets).size,1);
-

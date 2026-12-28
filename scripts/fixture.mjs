@@ -36,4 +36,3 @@ export function wave(pcm, rate = 16000) {
   for(let i=0; i<pcm.length; i++) buf.writeInt16LE(Math.round(pcm[i]*32767),44+i*2);
   return buf;
 }
-

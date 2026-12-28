@@ -34,4 +34,3 @@ const drift = JSON.parse(edit(raw,true,560,1000,13280,14000,false));
 assert.equal(drift.result.cues[0].start_ms,1000);
 assert.equal(drift.result.cues.at(-1).start_ms,14000);
 console.log('OK: 18 PCM + 18 WAV cases, SRT round trips, silence, boundary, errors, Unicode and anchors.');
-

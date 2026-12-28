@@ -163,4 +163,3 @@ $('demo').onclick = () => {
 };
 window.addEventListener('resize',draw);
 demo();
-

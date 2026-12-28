@@ -308,4 +308,3 @@ $('save').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(link.href),30000);
   $('saveHint').textContent = '已请求下载，请查看浏览器下载记录';
 };
-
