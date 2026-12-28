@@ -4,6 +4,16 @@ fn failure(msg : String) -> String {
 }
 
 ///|
+/// Take a Uint8Array on JS targets. No filesystem or browser API required.
+#export_name("wav")
+pub fn wav(raw : Bytes) -> String {
+  match @fit.wav_energy(raw) {
+    Err(e) => failure(e)
+    Ok(value) => @json.ToJson::to_json(value).stringify()
+  }
+}
+
+///|
 /// The JS adapter takes primitives and returns JSON so that the host has
 /// no dependency on the internal memory layout of MoonBit arrays.
 #export_name("edit")

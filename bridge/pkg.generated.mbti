@@ -6,6 +6,8 @@ pub fn edit(String, Bool, Int32, Int32, Int32, Int32, Bool) -> String
 
 pub fn estimate(String, String, Int32) -> String
 
+pub fn wav(Bytes) -> String
+
 // Errors
 
 // Types and methods

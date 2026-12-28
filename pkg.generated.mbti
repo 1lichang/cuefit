@@ -20,6 +20,8 @@ pub fn parse_time(String) -> Int32?
 
 pub fn shift(Array[Cue], Int32, trim_overlap? : Bool) -> Result[Edit, String]
 
+pub fn wav_energy(Bytes) -> Result[WavEnergy, String]
+
 // Errors
 
 // Types and methods
@@ -49,6 +51,14 @@ pub(all) struct Estimate {
   islands : Int32
   reliable : Bool
   reason : String
+}
+
+#derive(@json.ToJson)
+pub(all) struct WavEnergy {
+  sample_rate : Int32
+  channels : Int32
+  samples : Int32
+  db : Array[Int32]
 }
 
 // Type aliases
