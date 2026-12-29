@@ -93,6 +93,8 @@ function setCompare(value) {
   compare = value;
   $('compare').textContent = value ? '切回校正后' : '对比原字幕';
   $('compare').setAttribute('aria-pressed',value);
+  $('listening').textContent = value ? '正在对比原字幕' : '时间轴';
+  $('saveHint').textContent = value ? '正在试听原字幕，导出使用校正后时间' : '另存新文件，保留原字幕';
   tick();
 }
 $('compare').onclick = () => setCompare(!compare);
@@ -123,7 +125,7 @@ function renderRows() {
       cell.textContent = value;
       row.append(cell);
     }
-    if (audioData && edited[i]) {
+    if (audioData && !soundBusy && edited[i]) {
       row.dataset.play = i;
       row.tabIndex = 0;
       row.onclick = () => {
@@ -155,7 +157,7 @@ function demo() {
   $('subName').textContent = example.title+'.srt';
   parse();
   const bytes = Uint8Array.from(atob(example.bytes),c => c.charCodeAt(0));
-  loadSound(new Blob([bytes],{type:'audio/wav'}),example.title+'.wav');
+  loadFiles(null,new Blob([bytes],{type:'audio/wav'}),example.title+'.wav');
 }
 $('demo').onclick = () => {
   if (!sample && (raw.value || audioData) && !confirm('载入示例会替换当前字幕和音频。已导出的文件不受影响。继续吗？')) return;

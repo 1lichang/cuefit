@@ -36,9 +36,10 @@
         <input id="audio" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac" hidden>
         <button class="pick sound" id="audioButton"><i><svg><use href="#logo"/></svg></i><span><small>导入音频 · 可选</small><b id="audioName">选择文件</b></span><svg><use href="#replace"/></svg></button>
       </div>
+      <small class="dropHint">可将一份 SRT 和一份音频一起拖到上方任一入口。只导入字幕也能手动校时。</small>
       <div id="fileNotice" role="alert" hidden><span id="fileProblem"></span><button class="link" id="keep">保留当前内容</button></div>
       <div class="timeline">
-        <div class="bar"><strong>时间轴</strong><div class="spacer"></div><span class="legend">原始</span><span class="legend adjusted">校正后</span></div>
+        <div class="bar"><strong id="listening">时间轴</strong><div class="spacer"></div><span class="legend">原始</span><span class="legend adjusted">校正后</span></div>
         <div class="track"><canvas id="plot" aria-label="音频波形和两行字幕区间"></canvas><input type="range" id="seek" value="0" min="0" max="1" step="0.001" aria-label="跳转播放位置"><div id="cursor"></div></div>
         <div id="spoken">播放试听</div>
         <div class="bar transport">
@@ -89,7 +90,7 @@
     </section>
   </div>
   <footer>由 MoonBit 驱动 <span>·</span> 自动校时适合有明显停顿的对白，背景音乐或剪辑变化可能影响结果。<br>字幕使用 UTF-8 编码。音频推荐 WAV 或 MP3，最长 30 分钟，最大 80 MiB。
-    <details><summary>版本与开源许可 · CueFit 0.2.0</summary><pre>@@LICENSES@@</pre></details>
+    <details><summary>版本与开源许可 · CueFit 0.2.1</summary><pre>@@LICENSES@@</pre></details>
   </footer>
 </main>
 <script type="module">
