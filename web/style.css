@@ -14,6 +14,18 @@ h1,h2{margin:0;line-height:1.3}h1{font-size:25px;letter-spacing:.4px}h2{font-siz
 .brand svg{width:26px;height:26px}.tagline{border-left:1px solid var(--line);padding-left:20px;color:var(--dim)}
 .spacer{flex:1}.local{color:var(--dim);font-size:13px;gap:5px}.local svg{color:var(--teal);width:16px}
 .link{color:var(--teal);font-size:13px;padding:6px}.heading{gap:14px;margin:26px 0 20px}
+#guide{width:min(580px,94vw);max-height:88vh;max-height:88dvh;background:white;color:var(--ink);border:0;border-radius:16px;padding:0;box-shadow:0 20px 60px #0b24352e;overscroll-behavior:contain}
+#guide::backdrop{background:#12263b70}
+#guide .bar{position:sticky;top:0;margin:0;padding:10px 22px;background:white;border-bottom:1px solid var(--line);z-index:1}
+#guide .link{min-height:40px;padding:6px 10px}
+.guideBody{padding:16px 22px 21px;line-height:1.7}
+.guideBody p{margin:4px 0 0}.guideBody .quick{background:#e9f7f3;color:#165e55;padding:10px 13px;border-radius:9px;margin:0}
+.guideBody ol{list-style:none;counter-reset:step;padding:0;margin:0}
+.guideBody li{counter-increment:step;position:relative;padding-left:34px;margin-top:15px}
+.guideBody li::before{content:counter(step);position:absolute;left:0;top:0;width:24px;height:24px;line-height:24px;text-align:center;font-weight:600;font-size:13px;color:white;background:var(--teal);border-radius:50%}
+.guideBody strong{font-size:15px}.guideBody .limits{font-size:13px;color:#506373;border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
+#fileAdvice{margin:4px 0 0}#compareHint{margin-top:9px;color:#bce9e5}
+@media(max-width:520px){.top{gap:7px}.top .link{min-height:42px;padding:5px}.top .link svg{display:none}.guideBody{padding:12px 15px 17px}#guide .bar{padding:6px 14px}}
 .badge,#count{color:#24655f;background:#ddf2ec;border-radius:6px;font-size:12px;padding:3px 9px}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
 .card{border-radius:17px;background:#fff;border:1px solid var(--line);box-shadow:0 3px 5px #20384604;min-width:0}

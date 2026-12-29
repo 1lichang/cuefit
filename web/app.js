@@ -10,6 +10,13 @@ const problems = {srt:'', audio:''};
 let timer = 0, raf = 0, activeKey = '';
 const ends = new WeakMap();
 const signed = n => (n > 0 ? '+' : '') + n + ' ms';
+$('showGuide').onclick = () => {
+  $('guideStart').textContent = sample
+    ? '试试当前示例。' + example.note
+    : '选好同一版本的字幕和音频，点“自动校时”。关闭说明后可以接着操作，当前文件和参数都会保留。';
+  $('guide').showModal();
+  $('guide').scrollTop = 0;
+};
 function time(ms) {
   const pad = n => String(n).padStart(2,'0');
   const h = Math.floor(ms / 3600000);
@@ -36,6 +43,11 @@ function buttons() {
   $('jump').hidden = !audioData;
   $('take1').disabled = $('take2').disabled = !audioData || soundBusy;
   $('badge').textContent = sample ? '示例素材' : '本地文件';
+  saveTip();
+}
+function saveTip() {
+  $('saveHint').textContent = !$('fileNotice').hidden ? '已暂停导出，请先处理文件框下方的提示。' :
+    compare ? '正在对比原字幕，导出仍用“校正后”的时间。' : '另存新文件，保留原字幕';
 }
 function setMode(two) {
   anchored = two;
@@ -77,6 +89,10 @@ function notice(message = '', side = 'both') {
   const pending = [...new Set(Object.values(problems).filter(Boolean))];
   $('fileNotice').hidden = !pending.length;
   $('fileProblem').textContent = pending.join('　');
+  const retry = problems.srt && problems.audio ? '请重新选择字幕和音频。' :
+    problems.srt ? '请重新选择字幕。' : '请重新选择音频。';
+  $('fileAdvice').textContent = pending.length
+    ? retry + '如果要沿用页面上的文件，核对文件名后点“保留当前内容”。' : '';
   buttons();
 }
 $('keep').onclick = () => notice();
@@ -97,11 +113,10 @@ function update() {
   out = '';
   $('error').textContent = parseError;
   $('audit').textContent = '';
-  $('saveHint').textContent = '另存新文件，保留原字幕';
   const n = delta.valueAsNumber;
   $('direction').className = n ? 'active' : '';
   $('direction').textContent = n ? '整轨' + (n > 0 ? '推迟 ' : '提前 ') + Math.abs(n) + ' 毫秒，每次微调 100 ms。' :
-    '负值提前，正值推迟。每次微调 100 ms。';
+    '字幕太早按 ＋，太晚按 −。每次调 100 毫秒。';
   if (original.length && !subBusy) {
     try {
       const result = JSON.parse(edit(raw.value,anchored,...parameters(),$('trim').checked));
@@ -139,8 +154,10 @@ $('auto').onclick = () => {
     '。请试听后导出。','ok');
 };
 function manual() {
-  if (compare) setCompare(false);
-  if (anchored) report('按两个同步点预览。自动校时会切回整体偏移。');
+  const wasComparing = compare;
+  if (wasComparing) setCompare(false);
+  if (wasComparing) report('已切回校正后的字幕。点表格中的同一行可重新试听。');
+  else if (anchored) report('按两个同步点预览。自动校时会切回整体偏移。');
   else if (original.length && delta.valueAsNumber) report('已手动调整。可试听或直接导出校正后的字幕。');
   else hint();
   update();

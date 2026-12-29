@@ -24,8 +24,28 @@
   <div class="tagline">字幕校时</div>
   <div class="spacer"></div>
   <span class="local"><svg><use href="#cloud"/></svg>本地处理，文件不上传</span>
+  <button class="link" id="showGuide" aria-haspopup="dialog" aria-controls="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.5 2.6c-1.1.65-1.5 1.1-1.5 2.4m0 3h.01"/></svg>使用说明</button>
   <button class="link" id="demo"><svg><use href="#undo"/></svg>载入示例</button>
 </div></header>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <form method="dialog" class="bar"><h2 id="guideTitle">使用说明</h2><span class="spacer"></span><button class="link" autofocus>关闭</button></form>
+  <div class="guideBody">
+    <p class="quick" id="guideStart"></p>
+    <ol>
+      <li><strong>导入字幕和音频</strong>
+        <p>分别点两个文件框，或把一份 SRT 和一份音频一起拖到任意一个框。一起拖入时，只要一份读不出来，两份都会保留原样。</p>
+        <p>分开换文件时，哪份报错就重选哪份。只换另一份不会清除错误。核对两个文件名，确定要沿用页面上的内容，才点“保留当前内容”。</p></li>
+      <li><strong>自动校时后，听同一句话</strong>
+        <p>点“自动校时”，再点下方表格里的一行试听。点“对比原字幕”，再点同一行，听听字幕和声音谁先出现。“相关系数”反映匹配程度，不能当作准确率。</p></li>
+      <li><strong>字幕还没对上，怎么调？</strong>
+        <p>字幕太早按 <b>＋</b> 推迟，太晚按 <b>−</b> 提前。每次调 100 毫秒。微调或切换校正方式后，播放器会自动显示校正后的字幕。</p>
+        <p>如果越播越偏，选“两点校正”。在开头和结尾各选一句，左列填原字幕秒数，右列填实际开口秒数。填好后直接试听，再点“自动校时”会切回整体偏移。</p></li>
+      <li><strong>检查后导出 SRT</strong>
+        <p>试听开头、中间和结尾。即使正在对比原字幕，导出也会使用“校正后”一列的时间。到浏览器下载记录里找 <b>.cuefit.srt</b> 文件，原文件保持不变。</p></li>
+    </ol>
+    <p class="limits">字幕用 UTF-8 编码的 SRT。音频推荐 WAV 或 MP3，时长 3 秒至 30 分钟，最大 80 MiB。自动校时至少需要三段被停顿隔开的字幕。只有字幕也可以手动调。</p>
+  </div>
+</dialog>
 <main class="wrap">
   <div class="heading"><h1>校准字幕时间轴</h1><span class="badge" id="badge">示例素材</span></div>
   <div class="layout">
@@ -36,8 +56,8 @@
         <input id="audio" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac" hidden>
         <button class="pick sound" id="audioButton"><i><svg><use href="#logo"/></svg></i><span><small>导入音频 · 可选</small><b id="audioName">选择文件</b></span><svg><use href="#replace"/></svg></button>
       </div>
-      <small class="dropHint">可将一份 SRT 和一份音频一起拖到上方任一入口。只导入字幕也能手动校时。</small>
-      <div id="fileNotice" role="alert" hidden><span id="fileProblem"></span><button class="link" id="keep">保留当前内容</button></div>
+      <small class="dropHint">可将一份 SRT 和一份音频一起拖到任一文件框。两份都读成功才会替换。</small>
+      <div id="fileNotice" role="alert" hidden><div><strong id="fileProblem"></strong><p id="fileAdvice"></p></div><button class="link" id="keep">保留当前内容</button></div>
       <div class="timeline">
         <div class="bar"><strong id="listening">时间轴</strong><div class="spacer"></div><span class="legend">原始</span><span class="legend adjusted">校正后</span></div>
         <div class="track"><canvas id="plot" aria-label="音频波形和两行字幕区间"></canvas><input type="range" id="seek" value="0" min="0" max="1" step="0.001" aria-label="跳转播放位置"><div id="cursor"></div></div>
@@ -48,6 +68,7 @@
           <div class="spacer"></div>
           <button id="compare" aria-pressed="false">对比原字幕</button>
         </div>
+        <small id="compareHint" hidden>微调或切换校正方式后，会自动切回校正后的字幕。</small>
         <audio id="player" preload="metadata"></audio>
       </div>
       <details id="paste"><summary>粘贴或修改 SRT 文本</summary>
@@ -66,7 +87,7 @@
       <div class="switch"><button id="flat" aria-pressed="true">整体偏移</button><button id="two" aria-pressed="false">两点校正</button></div>
       <div id="shiftArea">
         <div class="step"><button id="minus" aria-label="提前 100 毫秒">−</button><label><input id="delta" aria-label="字幕偏移毫秒" type="number" step="1" value="0"> ms</label><button id="plus" aria-label="推迟 100 毫秒">+</button></div>
-        <small id="direction">负值提前，正值推迟。每次微调 100 ms。</small>
+        <small id="direction">字幕太早按 ＋，太晚按 −。每次调 100 毫秒。</small>
       </div>
       <div id="anchors" hidden>
         <small>字幕越播越偏时，输入同两句的原始时间与实际出声时间，单位为秒。</small>
@@ -90,7 +111,7 @@
     </section>
   </div>
   <footer>由 MoonBit 驱动 <span>·</span> 自动校时适合有明显停顿的对白，背景音乐或剪辑变化可能影响结果。<br>字幕使用 UTF-8 编码。音频推荐 WAV 或 MP3，最长 30 分钟，最大 80 MiB。
-    <details><summary>版本与开源许可 · CueFit 0.2.1</summary><pre>@@LICENSES@@</pre></details>
+    <details><summary>版本与开源许可 · CueFit 0.2.2</summary><pre>@@LICENSES@@</pre></details>
   </footer>
 </main>
 <script type="module">

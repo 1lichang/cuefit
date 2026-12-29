@@ -94,7 +94,8 @@ function setCompare(value) {
   $('compare').textContent = value ? '切回校正后' : '对比原字幕';
   $('compare').setAttribute('aria-pressed',value);
   $('listening').textContent = value ? '正在对比原字幕' : '时间轴';
-  $('saveHint').textContent = value ? '正在试听原字幕，导出使用校正后时间' : '另存新文件，保留原字幕';
+  $('compareHint').hidden = !value;
+  saveTip();
   tick();
 }
 $('compare').onclick = () => setCompare(!compare);
